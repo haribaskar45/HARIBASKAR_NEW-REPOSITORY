@@ -1,0 +1,430 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Mini Bank Account Simulator</title>
+
+<!-- Bootstrap -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body {
+    background: #eef2f7;
+    font-family: Arial, sans-serif;
+}
+
+.header {
+    background: linear-gradient(120deg, #101d42, #1769aa);
+    color: white;
+    padding: 25px;
+    text-align: center;
+}
+
+.bank-card {
+    background: linear-gradient(135deg, #182848, #4b6cb7);
+    color: white;
+    border-radius: 20px;
+    padding: 25px;
+    box-shadow: 0 8px 20px #0003;
+}
+
+.balance {
+    font-size: 32px;
+    font-weight: bold;
+}
+
+.section-card {
+    background: white;
+    border-radius: 15px;
+    padding: 22px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 12px #0001;
+}
+
+.form-control {
+    border-radius: 9px;
+    padding: 11px;
+}
+
+.btn {
+    border-radius: 9px;
+    padding: 10px 20px;
+}
+
+table {
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.dashboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+footer {
+    background: #101d42;
+    color: white;
+    text-align: center;
+    padding: 15px;
+    margin-top: 30px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h1> MINI BANK ACCOUNT SIMULATOR</h1>
+    <p>Simple and Smart Banking Management System</p>
+</div>
+
+<div class="container my-4">
+
+<div class="dashboard">
+
+<!-- Account Opening -->
+<div class="section-card">
+<h4>Open Bank Account</h4>
+
+<form id="accountForm">
+
+<label class="mt-2">Account Number</label>
+<input type="text" id="accNo" class="form-control"
+placeholder="Enter 10 digit account number"
+pattern="[0-9]{10}" maxlength="10" required>
+
+<label class="mt-2">Account Holder Name</label>
+<input type="text" id="name" class="form-control"
+placeholder="Enter your name"
+pattern="[A-Za-z ]+" required>
+
+<label class="mt-2">Initial Deposit (₹)</label>
+<input type="number" id="deposit" class="form-control"
+min="1" step="0.01" required>
+
+<label class="mt-2">Create 4 Digit PIN</label>
+<input type="password" id="pin" class="form-control"
+maxlength="4" pattern="[0-9]{4}" required>
+
+<button class="btn btn-primary w-100 mt-3">
+Create Account
+</button>
+
+</form>
+</div>
+
+<!-- Bank Card -->
+<div class="bank-card">
+<h4>MY BANK CARD</h4>
+<hr>
+
+<p>Account Holder</p>
+<h5 id="displayName">Not Registered</h5>
+
+<p class="mt-3">Account Number</p>
+<h5 id="displayAcc">XXXXXXXXXX</h5>
+
+<p class="mt-4">Available Balance</p>
+<div class="balance" id="balance">₹ 0.00</div>
+
+<p class="mt-3">MINI BANKING SERVICES</p>
+</div>
+
+</div>
+
+<!-- Transactions -->
+<div class="section-card mt-4">
+<h4>Bank Transactions</h4>
+
+<label class="mt-2">Enter PIN</label>
+<input type="password" id="transactionPin"
+class="form-control" maxlength="4"
+placeholder="Enter your account PIN">
+
+<label class="mt-3">Transaction Amount (₹)</label>
+<input type="number" id="amount"
+class="form-control" min="0.01" step="0.01"
+placeholder="Enter amount">
+
+<div class="d-flex gap-2 mt-3 flex-wrap">
+<button class="btn btn-success"
+onclick="depositMoney()">Deposit</button>
+
+<button class="btn btn-danger"
+onclick="withdrawMoney()">Withdraw</button>
+</div>
+
+<p id="message" class="mt-3 fw-bold"></p>
+</div>
+
+<!-- Transaction History -->
+<div class="section-card">
+<h4>Transaction History</h4>
+
+<div class="table-responsive">
+<table class="table table-striped mt-3">
+<thead class="table-dark">
+<tr>
+<th>Date</th>
+<th>Type</th>
+<th>Amount</th>
+<th>Balance</th>
+</tr>
+</thead>
+
+<tbody id="history">
+<tr>
+<td colspan="4" class="text-center">
+No transactions yet
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<!-- Exchange Rate -->
+<div class="section-card">
+<h4>Currency Exchange Rates</h4>
+
+<p>Base Currency: INR</p>
+
+<button class="btn btn-primary"
+onclick="getExchangeRate()">
+Get Exchange Rates
+</button>
+
+<p id="exchangeResult" class="mt-3">
+Click to fetch current exchange rates.
+</p>
+</div>
+
+</div>
+
+<footer>
+<p>Mini Bank Account Simulator</p>
+<p>Educational Mini Project | EEE</p>
+</footer>
+
+<script>
+
+let account = null;
+let transactions = [];
+
+// Account Creation
+document.getElementById("accountForm")
+.addEventListener("submit", function(e) {
+
+    e.preventDefault();
+
+    let accNo = document.getElementById("accNo").value;
+    let name = document.getElementById("name").value.trim();
+    let deposit = Number(document.getElementById("deposit").value);
+    let pin = document.getElementById("pin").value;
+
+    if (!/^[0-9]{10}$/.test(accNo)) {
+        alert("Enter a valid 10 digit account number");
+        return;
+    }
+
+    if (!/^[A-Za-z ]+$/.test(name)) {
+        alert("Enter a valid name");
+        return;
+    }
+
+    if (!Number.isFinite(deposit) || deposit <= 0) {
+        alert("Enter a valid initial deposit");
+        return;
+    }
+
+    if (!/^[0-9]{4}$/.test(pin)) {
+        alert("PIN must contain exactly 4 digits");
+        return;
+    }
+
+    if (account) {
+        alert("An account has already been created.");
+        return;
+    }
+
+    account = {
+        number: accNo,
+        name: name,
+        balance: deposit,
+        pin: pin
+    };
+
+    document.getElementById("displayName").innerText = name;
+    document.getElementById("displayAcc").innerText = accNo;
+    
+    updateBalance();
+
+    addTransaction("Account Opening", deposit);
+
+    alert("Account Created Successfully!");
+
+});
+
+// Balance Update
+function updateBalance() {
+    document.getElementById("balance").innerText =
+    "₹ " + account.balance.toFixed(2);
+}
+
+// PIN Verification
+function verifyPIN() {
+    if (!account) {
+        alert("Please create an account first");
+        return false;
+    }
+
+    let enteredPIN =
+    document.getElementById("transactionPin").value;
+
+    if (enteredPIN !== account.pin) {
+        alert("Incorrect PIN!");
+        return false;
+    }
+
+    return true;
+}
+
+// Deposit
+function depositMoney() {
+
+    if (!verifyPIN()) return;
+
+    let amount = Number(
+        document.getElementById("amount").value
+    );
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+        alert("Enter a valid amount");
+        return;
+    }
+
+    account.balance += amount;
+
+    updateBalance();
+    addTransaction("Deposit", amount);
+
+    showMessage("Money Deposited Successfully!", "green");
+}
+
+// Withdrawal
+function withdrawMoney() {
+
+    if (!verifyPIN()) return;
+
+    let amount = Number(
+        document.getElementById("amount").value
+    );
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+        alert("Enter a valid amount");
+        return;
+    }
+
+    if (amount > account.balance) {
+        alert("Insufficient Balance!");
+        return;
+    }
+
+    account.balance -= amount;
+
+    updateBalance();
+    addTransaction("Withdrawal", amount);
+
+    showMessage("Withdrawal Successful!", "red");
+}
+
+// Add Transaction
+function addTransaction(type, amount) {
+
+    transactions.push({
+        date: new Date().toLocaleString(),
+        type: type,
+        amount: amount,
+        balance: account.balance
+    });
+
+    displayHistory();
+}
+
+// Display Transaction History
+function displayHistory() {
+
+    let history = document.getElementById("history");
+
+    history.innerHTML = "";
+
+    transactions.forEach(function(t) {
+
+        history.innerHTML += `
+        <tr>
+            <td>${t.date}</td>
+            <td>${t.type}</td>
+            <td>₹ ${t.amount.toFixed(2)}</td>
+            <td>₹ ${t.balance.toFixed(2)}</td>
+        </tr>
+        `;
+
+    });
+}
+
+// Display Messages
+function showMessage(text, color) {
+
+    let msg = document.getElementById("message");
+
+    msg.innerText = text;
+    msg.style.color = color;
+
+    document.getElementById("amount").value = "";
+}
+
+// Fetch Exchange Rates
+async function getExchangeRate() {
+
+    let result =
+    document.getElementById("exchangeResult");
+
+    result.innerText = "Loading exchange rates...";
+
+    try {
+
+        let response = await fetch(
+        "https://api.frankfurter.app/latest?from=INR&to=USD,EUR,GBP"
+        );
+
+        if (!response.ok) {
+            throw new Error("API request failed");
+        }
+
+        let data = await response.json();
+
+        result.innerHTML = `
+        <b>1 INR Exchange Rates</b><br>
+        USD: ${data.rates.USD}<br>
+        EUR: ${data.rates.EUR}<br>
+        GBP: ${data.rates.GBP}
+        `;
+
+    }
+
+    catch(error) {
+
+        result.innerText =
+        "Unable to fetch exchange rates. Try again later.";
+
+    }
+}
+
+</script>
+
+</body>
+</html>
